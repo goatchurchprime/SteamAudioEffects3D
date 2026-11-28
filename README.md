@@ -164,3 +164,9 @@ run the same VR comparison scene before the backend interface is frozen. It shou
 browser-dependent HRTF, no physical Steam air model or propagation, and no Godot bus effects, Doppler, or reverb in
 Sample playback. Live VoIP is a separate web case because procedural audio cannot use Sample playback; it will need a
 stream or `AudioWorklet` source routed through the same browser panner contract.
+
+## License
+
+SteamAudioEffects3D's own source is available under the [MIT License](LICENSE).
+Steam Audio and the other bundled dependencies remain under their respective
+licenses, which are included separately in release archives.
