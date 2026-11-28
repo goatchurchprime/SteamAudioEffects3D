@@ -8,7 +8,10 @@ func _run() -> void:
 	var player := packed.instantiate()
 	var generated_stream := AudioStreamGenerator.new()
 	generated_stream.mix_rate = 48000.0
-	player.stream = generated_stream
+	assert(player.has_method("set_stream"))
+	assert(player.has_method("get_stream"))
+	player.set_stream(generated_stream)
+	assert(player.get_stream() == generated_stream)
 	player.max_polyphony = 3
 	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	player.volume_linear = 0.5

@@ -276,6 +276,14 @@ func get_spatial_capabilities() -> Dictionary:
 		"ambisonics": false,
 	}
 
+## Sets the audio stream using the AudioStreamPlayer3D-compatible method API.
+func set_stream(value: AudioStream) -> void:
+	stream = value
+
+## Returns the audio stream using the AudioStreamPlayer3D-compatible method API.
+func get_stream() -> AudioStream:
+	return stream
+
 ## Starts playback at [param from_position] seconds.
 func play(from_position := 0.0) -> void:
 	_playing_requested = true
