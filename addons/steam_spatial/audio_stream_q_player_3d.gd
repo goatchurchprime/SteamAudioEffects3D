@@ -167,7 +167,10 @@ var volume_linear: float:
 ## Multiplies [code]audio/general/3d_panning_strength[/code] to control HRTF spatial blend.
 @export_range(0.0, 3.0, 0.01) var panning_strength := 1.0
 ## Selects whether Doppler tracking is disabled or evaluated. Updates currently occur on physics ticks.
-@export var doppler_tracking: AudioStreamPlayer3D.DopplerTracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+@export var doppler_tracking: AudioStreamPlayer3D.DopplerTracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED:
+	set(value):
+		doppler_tracking = value
+		_sync_velocity_tracker()
 
 @export_group("Emission Angle")
 ## Enables attenuation when the listener is outside the source's forward emission cone.
@@ -230,6 +233,7 @@ func _ready() -> void:
 	steam_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	godot_player.playback_type = _playback_type
 	_configure_godot_player()
+	_sync_velocity_tracker()
 
 	if _active_backend == SpatialBackend.STEAM_AUDIO:
 		_apply_spatial_effect_bus_selection()
@@ -247,6 +251,11 @@ func _get_godot_player() -> AudioStreamPlayer3D:
 
 func _get_active_player() -> Node:
 	return _get_audio_player() if _active_backend == SpatialBackend.STEAM_AUDIO else _get_godot_player()
+
+func _sync_velocity_tracker() -> void:
+	var tracker := get_node_or_null("VelocityTracker3D")
+	if tracker != null and tracker.has_method("_update_dopper_tracking"):
+		tracker.call("_update_dopper_tracking")
 
 func _steam_effects_available() -> bool:
 	return (
@@ -451,6 +460,8 @@ func _attach_effect_bus(bus_name: StringName) -> void:
 			steam_hrtf = candidate
 	if steam_direct == null or steam_hrtf == null:
 		push_warning("Bus '%s' needs Steam Direct followed by Steam HRTF" % bus_name)
+	else:
+		_initialize_effect_state()
 	notify_property_list_changed()
 
 func _generated_effect_bus_name() -> StringName:
@@ -497,6 +508,7 @@ func _create_effect_bus(bus_name: StringName) -> void:
 	steam_hrtf.resource_name = "HRTF Spatializer"
 	AudioServer.add_bus_effect(effect_bus_index, steam_direct)
 	AudioServer.add_bus_effect(effect_bus_index, steam_hrtf)
+	_initialize_effect_state()
 	notify_property_list_changed()
 	if Engine.is_editor_hint():
 		# add_bus() refreshes the Audio dock immediately, before this function has
@@ -567,12 +579,12 @@ func _exit_tree() -> void:
 	if current_index >= 0:
 		AudioServer.remove_bus(current_index)
 
-func _update_spatialization() -> void:
+func _initialize_effect_state() -> void:
 	if steam_direct == null or steam_hrtf == null:
 		return
-	# Always replace the native effects' audible unity defaults, even before a
-	# listener exists. Listener-derived values below refine these safe authored
-	# defaults when spatial state is available.
+	# Construction is the only place where neutral listener-independent state is
+	# published. Live spatial updates retain their last coherent state until a
+	# complete replacement has been calculated from an actual listener.
 	var source_gain := db_to_linear(minf(volume_db, max_db))
 	var spatial_blend := clampf(
 			float(ProjectSettings.get_setting("audio/general/3d_panning_strength")) * panning_strength,
@@ -582,15 +594,22 @@ func _update_spatialization() -> void:
 	steam_direct.set("distance_attenuation", 1.0)
 	steam_direct.set("air_absorption", Vector3.ONE)
 	steam_direct.set("directivity", 1.0)
-	steam_hrtf.call("set_spatial_parameters", global_position, Vector3.ZERO, Quaternion(), source_gain, spatial_blend)
+	steam_hrtf.set("gain", source_gain)
+	steam_hrtf.set("spatial_blend", spatial_blend)
 	var audio_player := _get_audio_player()
 	if audio_player != null:
 		audio_player.pitch_scale = _pitch_scale
 
+func _update_spatialization() -> void:
+	if steam_direct == null or steam_hrtf == null:
+		return
 	var listener := _get_spatial_listener()
 	if listener == null:
+		# A missing listener is not a new spatial measurement. Preserve the last
+		# published attenuation, transform, filtering, gain, and Doppler state.
 		return
 
+	# Calculate the complete next state before publishing any live effect value.
 	var local_position: Vector3 = listener.global_transform.orthonormalized().affine_inverse() * global_position
 	var distance := local_position.length()
 	var source_directivity := 1.0
@@ -614,16 +633,24 @@ func _update_spatialization() -> void:
 			distance_attenuation = exp(-maxf(log(maxf(normalized_distance, 1.0)), 0.0))
 		AudioStreamPlayer3D.ATTENUATION_DISABLED:
 			distance_attenuation = 1.0
-	steam_direct.set("distance_attenuation_enabled", attenuation_model != AudioStreamPlayer3D.ATTENUATION_DISABLED)
-	steam_direct.set("distance_attenuation", distance_attenuation)
-	steam_direct.set("air_absorption", Vector3(
+	var air_absorption := Vector3(
 			exp(-0.0002 * distance),
 			exp(-0.0017 * distance),
-			exp(-0.0182 * distance)))
-	steam_direct.set("directivity", source_directivity)
-
+			exp(-0.0182 * distance))
+	var source_gain := db_to_linear(minf(volume_db, max_db))
 	if max_distance > 0.0:
 		source_gain *= maxf(0.0, 1.0 - distance / max_distance)
+	var spatial_blend := clampf(
+			float(ProjectSettings.get_setting("audio/general/3d_panning_strength")) * panning_strength,
+			0.0,
+			1.0)
+
+	# Publish each live value once. In particular, never expose neutral defaults
+	# between the previous coherent state and this newly calculated state.
+	steam_direct.set("distance_attenuation_enabled", attenuation_model != AudioStreamPlayer3D.ATTENUATION_DISABLED)
+	steam_direct.set("distance_attenuation", distance_attenuation)
+	steam_direct.set("air_absorption", air_absorption)
+	steam_direct.set("directivity", source_directivity)
 	steam_hrtf.call(
 			"set_spatial_parameters",
 			global_position,
@@ -758,6 +785,4 @@ func _physics_process(_delta: float) -> void:
 	if _active_backend == SpatialBackend.GODOT_NATIVE:
 		_configure_godot_player()
 		return
-	if not Engine.is_editor_hint() and $VelocityTracker3D.doppler_tracking != doppler_tracking:
-		$VelocityTracker3D._update_dopper_tracking()
 	_update_spatialization()

@@ -4,6 +4,9 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	var listener := AudioListener3D.new()
+	root.add_child(listener)
+	listener.make_current()
 	var packed := load("res://addons/steam_spatial/audio_stream_q_player_3d.tscn") as PackedScene
 	var player := packed.instantiate()
 	var generated_stream := AudioStreamGenerator.new()
@@ -15,6 +18,7 @@ func _run() -> void:
 	player.max_polyphony = 3
 	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	player.volume_linear = 0.5
+	player.position = Vector3(0.0, 0.0, -100.0)
 	root.add_child(player)
 	await process_frame
 	var available_properties := {}
@@ -44,8 +48,26 @@ func _run() -> void:
 	assert(AudioServer.get_bus_effect(private_bus_index, 0).get_class() == "AudioEffectSteamDirect")
 	assert(AudioServer.get_bus_effect(private_bus_index, 1).get_class() == "AudioEffectSteamSpatial")
 	player._update_spatialization()
+	var direct_effect := AudioServer.get_bus_effect(private_bus_index, 0)
 	var spatial_effect := AudioServer.get_bus_effect(private_bus_index, 1)
 	assert(spatial_effect.source_position == player.global_position)
+	var published_distance: float = direct_effect.distance_attenuation
+	var published_air: Vector3 = direct_effect.air_absorption
+	var published_source: Vector3 = spatial_effect.source_position
+	var published_receiver: Vector3 = spatial_effect.receiver_position
+	listener.queue_free()
+	await process_frame
+	listener = null
+	player.position = Vector3(0.0, 0.0, -200.0)
+	player._update_spatialization()
+	assert(direct_effect.distance_attenuation == published_distance,
+			"A missing listener must retain the last distance attenuation")
+	assert(direct_effect.air_absorption == published_air,
+			"A missing listener must retain the last air absorption")
+	assert(spatial_effect.source_position == published_source,
+			"A missing listener must retain the last HRTF source position")
+	assert(spatial_effect.receiver_position == published_receiver,
+			"A missing listener must retain the last HRTF receiver position")
 	for effect_index in 2:
 		assert(AudioServer.is_bus_effect_enabled(private_bus_index, effect_index))
 

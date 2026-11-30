@@ -1,12 +1,10 @@
 [gd_resource type="AudioBusLayout" format=3 uid="uid://cm18pdhrdpjhf"]
 
-[sub_resource type="AudioEffectSteamDirect" id="AudioEffectSteamDirect_preview"]
-distance_attenuation = 0.46690002
-air_absorption = Vector3(0.9957256, 0.96424454, 0.6771889)
+[sub_resource type="AudioEffectSteamDirect" id="AudioEffectSteamDirect_j3pel"]
 resource_name = "Direct Path"
 
-[sub_resource type="AudioEffectSteamSpatial" id="AudioEffectSteamSpatial_preview"]
-source_position = Vector3(21.348923, 0, -1.7170749)
+[sub_resource type="AudioEffectSteamSpatial" id="AudioEffectSteamSpatial_g28q7"]
+source_position = Vector3(180.34036, 6.5820103, 14.8270855)
 resource_name = "HRTF Spatializer"
 
 [resource]
@@ -22,7 +20,7 @@ bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
-bus/2/effect/0/effect = SubResource("AudioEffectSteamDirect_preview")
+bus/2/effect/0/effect = SubResource("AudioEffectSteamDirect_j3pel")
 bus/2/effect/0/enabled = true
-bus/2/effect/1/effect = SubResource("AudioEffectSteamSpatial_preview")
+bus/2/effect/1/effect = SubResource("AudioEffectSteamSpatial_g28q7")
 bus/2/effect/1/enabled = true

@@ -42,6 +42,13 @@ func _run() -> void:
 		assert(quality.get(effect_property) is AudioEffect)
 	quality.playing = true
 	assert(private_player.playing, "The minimal editor QPlayer playing property must start its private player")
+	quality.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
+	quality._physics_process(0.0)
+	var velocity_tracker := quality.get_node("VelocityTracker3D")
+	assert(velocity_tracker.has_method("get_tracked_linear_velocity"),
+			"The QPlayer velocity tracker must execute as a tool script, not an editor placeholder")
+	assert(velocity_tracker.doppler_tracking == AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP,
+			"Editor Doppler mode must reach the live velocity tracker")
 	for attempt in 30:
 		if private_player.get_playback_position() > 0.05:
 			break
@@ -53,6 +60,19 @@ func _run() -> void:
 	assert(editor_camera != null)
 	var saved_camera_transform := editor_camera.global_transform
 	editor_camera.global_transform = Transform3D(Basis.IDENTITY, quality.global_position - Vector3(5.0, 0.0, 0.0))
+	var saved_source_position := quality.global_position
+	velocity_tracker.reset(saved_source_position)
+	await physics_frame
+	quality.global_position += Vector3(-0.1, 0.0, 0.0)
+	await physics_frame
+	quality._update_spatialization()
+	assert(private_player.pitch_scale > quality.pitch_scale,
+			"Moving toward the editor listener must produce a positive Doppler pitch shift")
+	quality.global_position = saved_source_position
+	quality.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	quality._physics_process(0.0)
+	assert(is_equal_approx(private_player.pitch_scale, quality.pitch_scale),
+			"Disabling Doppler must restore the authored pitch once")
 	quality._update_spatialization()
 	assert(quality.steam_hrtf.source_position == quality.global_position)
 	assert(quality.steam_hrtf.receiver_position == editor_camera.global_position)

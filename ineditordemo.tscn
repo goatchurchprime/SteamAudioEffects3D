@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dolkr4i588ou"]
 
-[ext_resource type="AudioStream" uid="uid://cgc40uucq0g0d" path="res://audiocheck.net_pinknoise.wav" id="1_audio"]
+[ext_resource type="AudioStream" uid="uid://cgc40uucq0g0d" path="res://audiocheck.net_pinknoise.wav" id="2_fuuqe"]
 [ext_resource type="Script" uid="uid://drm0jxcjtn32i" path="res://ineditordemo.gd" id="2_preview"]
 [ext_resource type="PackedScene" uid="uid://egvbmkpm3sy0" path="res://addons/steam_spatial/audio_stream_q_player_3d.tscn" id="3_quality_player"]
 
@@ -19,18 +19,22 @@ current = true
 [node name="NativeListenerTraversalAnchor" type="Camera3D" parent="." unique_id=1200925249]
 
 [node name="SoundSource" type="Node3D" parent="." unique_id=231494884]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.348923, 0, -1.7170749)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 214.319, -39.018623, -224.00589)
 
 [node name="SourceMarker" type="MeshInstance3D" parent="SoundSource" unique_id=481483580]
 mesh = SubResource("SphereMesh_source")
 
 [node name="NativeAudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="SoundSource" unique_id=25379363]
-stream = ExtResource("1_audio")
+stream = ExtResource("2_fuuqe")
 volume_db = -80.0
+bus = &"NativeSpatial"
 playback_type = 1
+doppler_tracking = 2
 
 [node name="AudioStreamQPlayer3D" parent="SoundSource" unique_id=98999095 instance=ExtResource("3_quality_player")]
-stream = ExtResource("1_audio")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98.160736, 0, -77.70593)
+stream = ExtResource("2_fuuqe")
+playing = true
 max_polyphony = 1
 playback_type = 1
 spatial_effect_bus = &"QPlayerBus_27a8adb7baae"

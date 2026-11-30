@@ -1,3 +1,4 @@
+@tool
 extends Node3D
 
 # Needs to be a child of Camera3D, AudioListener3D, or AudioStreamQPlayer3D.
