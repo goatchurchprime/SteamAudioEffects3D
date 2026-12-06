@@ -164,7 +164,11 @@ var volume_linear: float:
 @export var max_distance := 0.0
 ## Maximum source gain in decibels.
 @export var max_db := 3.0
-## Multiplies [code]audio/general/3d_panning_strength[/code] to control HRTF spatial blend.
+## Controls Steam Audio's per-source blend from unspatialized audio at [code]0.0[/code]
+## to full HRTF rendering at [code]1.0[/code]. Values above [code]1.0[/code] are
+## accepted for [AudioStreamPlayer3D] compatibility and clamp to full HRTF.
+## This intentionally does not use [code]audio/general/3d_panning_strength[/code],
+## which calibrates Godot's amplitude panner rather than binaural rendering.
 @export_range(0.0, 3.0, 0.01) var panning_strength := 1.0
 ## Selects whether Doppler tracking is disabled or evaluated. Updates currently occur on physics ticks.
 @export var doppler_tracking: AudioStreamPlayer3D.DopplerTracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED:
@@ -586,10 +590,7 @@ func _initialize_effect_state() -> void:
 	# published. Live spatial updates retain their last coherent state until a
 	# complete replacement has been calculated from an actual listener.
 	var source_gain := db_to_linear(minf(volume_db, max_db))
-	var spatial_blend := clampf(
-			float(ProjectSettings.get_setting("audio/general/3d_panning_strength")) * panning_strength,
-			0.0,
-			1.0)
+	var spatial_blend := clampf(panning_strength, 0.0, 1.0)
 	steam_direct.set("distance_attenuation_enabled", attenuation_model != AudioStreamPlayer3D.ATTENUATION_DISABLED)
 	steam_direct.set("distance_attenuation", 1.0)
 	steam_direct.set("air_absorption", Vector3.ONE)
@@ -640,10 +641,7 @@ func _update_spatialization() -> void:
 	var source_gain := db_to_linear(minf(volume_db, max_db))
 	if max_distance > 0.0:
 		source_gain *= maxf(0.0, 1.0 - distance / max_distance)
-	var spatial_blend := clampf(
-			float(ProjectSettings.get_setting("audio/general/3d_panning_strength")) * panning_strength,
-			0.0,
-			1.0)
+	var spatial_blend := clampf(panning_strength, 0.0, 1.0)
 
 	# Publish each live value once. In particular, never expose neutral defaults
 	# between the previous coherent state and this newly calculated state.

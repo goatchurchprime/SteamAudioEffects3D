@@ -23,7 +23,7 @@ class, and `is AudioStreamPlayer3D` checks must be changed.
 | `playback_type` | Backend-dependent | The native/Web fallback honors it. Steam's bus-effect backend always uses Stream internally because Sample playback bypasses Godot bus effects. |
 | `attenuation_model`, `unit_size` | Mostly compatible | Evaluated by the addon and supplied to Steam Direct. The current logarithmic curve needs closer parity testing. |
 | `max_distance` | Audible behavior compatible | Fades to silence, but currently does not stop source mixing to save CPU. |
-| `panning_strength` | Functionally compatible | Controls HRTF spatial blend rather than Godot's speaker panner; it is intentionally not acoustically identical. |
+| `panning_strength` | Functionally compatible | Controls Steam Audio's per-source HRTF spatial blend directly. The default `1.0` gives full HRTF; values above `1.0` clamp to full HRTF. It intentionally ignores the project-wide `audio/general/3d_panning_strength`, which calibrates Godot's speaker amplitude panner. |
 | emission-angle properties | Functionally compatible | Applied as broadband directivity gain rather than Godot's attenuation filter. |
 | `doppler_tracking` | Partially compatible | Disabled versus enabled is respected, but Idle and Physics modes currently both update on physics ticks. Listener motion needs the included `VelocityTracker3D`. |
 | attenuation-filter properties | Stored compatibility placeholders | Steam's three-band physical air absorption replaces Godot's single cutoff/attenuation filter. These two values currently do not change DSP. |

@@ -51,6 +51,13 @@ func _run() -> void:
 	var direct_effect := AudioServer.get_bus_effect(private_bus_index, 0)
 	var spatial_effect := AudioServer.get_bus_effect(private_bus_index, 1)
 	assert(spatial_effect.source_position == player.global_position)
+	var original_global_panning_strength: float = ProjectSettings.get_setting("audio/general/3d_panning_strength")
+	ProjectSettings.set_setting("audio/general/3d_panning_strength", 0.125)
+	player.panning_strength = 1.0
+	player._update_spatialization()
+	assert(is_equal_approx(spatial_effect.spatial_blend, 1.0),
+			"Steam HRTF blend must not inherit Godot's global amplitude-panning strength")
+	ProjectSettings.set_setting("audio/general/3d_panning_strength", original_global_panning_strength)
 	var published_distance: float = direct_effect.distance_attenuation
 	var published_air: Vector3 = direct_effect.air_absorption
 	var published_source: Vector3 = spatial_effect.source_position
